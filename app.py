@@ -11,6 +11,23 @@ def titulo_markdown(value):
     return " ".join(parte.strip() for parte in texto(value).splitlines() if parte.strip())
 
 
+def planejar_tempo(limite, quantidade):
+    if type(limite) is not int or not 1 <= limite <= 1440:
+        raise ValueError("minutos_disponiveis deve ser um inteiro de 1 a 1440.")
+    if limite < quantidade:
+        raise ValueError("Reserve pelo menos um minuto para cada ponto.")
+
+    base, resto = divmod(limite, quantidade)
+    pontos = []
+    inicio = 0
+    for ordem in range(1, quantidade + 1):
+        duracao = base + (1 if ordem <= resto else 0)
+        fim = inicio + duracao
+        pontos.append({"ponto": ordem, "inicio": inicio, "fim": fim, "minutos": duracao})
+        inicio = fim
+    return {"minutos_disponiveis": limite, "pontos": pontos}
+
+
 def run(data):
     if not isinstance(data, dict):
         raise ValueError("A entrada deve ser um objeto JSON.")
@@ -19,15 +36,28 @@ def run(data):
     pontos = data["pontos"]
     if not pontos:
         raise ValueError("Inclua pelo menos um ponto no esboço.")
+    tempo = (
+        planejar_tempo(data["minutos_disponiveis"], len(pontos))
+        if "minutos_disponiveis" in data else None
+    )
     secoes = [f"# {titulo_markdown(data['titulo'])}",
               f"**Texto-base** — {texto(data['texto_base'])}",
               f"**Ideia central** — {texto(data['ideia_central'])}"]
     for ordem, ponto in enumerate(pontos, 1):
         secoes.append(f"## {ordem}. {titulo_markdown(ponto['titulo'])}")
+        if tempo is not None:
+            intervalo = tempo["pontos"][ordem - 1]
+            secoes.append(
+                f"**Tempo previsto:** {intervalo['inicio']}–{intervalo['fim']} min "
+                f"({intervalo['minutos']} min)"
+            )
         secoes.append(f"{texto(ponto['referencia'])} — {texto(ponto['explicacao'])}")
         secoes.append(f"**Aplicação** — {texto(ponto['aplicacao'])}")
     secoes.extend(["## Conclusão", texto(data["conclusao"])])
-    return {"esboco_markdown": "\n\n".join(secoes), "quantidade_de_pontos": len(pontos)}
+    resultado = {"esboco_markdown": "\n\n".join(secoes), "quantidade_de_pontos": len(pontos)}
+    if tempo is not None:
+        resultado["tempo"] = tempo
+    return resultado
 
 
 import argparse
