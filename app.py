@@ -11,21 +11,52 @@ def titulo_markdown(value):
     return " ".join(parte.strip() for parte in texto(value).splitlines() if parte.strip())
 
 
-def planejar_tempo(limite, quantidade):
+def faixa(inicio, minutos):
+    return {"inicio": inicio, "fim": inicio + minutos, "minutos": minutos}
+
+
+def planejar_tempo(limite, pontos, *, reservas=None):
     if type(limite) is not int or not 1 <= limite <= 1440:
         raise ValueError("minutos_disponiveis deve ser um inteiro de 1 a 1440.")
-    if limite < quantidade:
+    reservas = reservas or {}
+    introducao = reservas.get("minutos_introducao", 0)
+    conclusao = reservas.get("minutos_conclusao", 0)
+    if any(type(valor) is not int or valor < 0 for valor in (introducao, conclusao)):
+        raise ValueError("Introdução e conclusão exigem minutos inteiros não negativos.")
+    disponivel = limite - introducao - conclusao
+    quantidade = len(pontos)
+    if disponivel < quantidade:
         raise ValueError("Reserve pelo menos um minuto para cada ponto.")
 
-    base, resto = divmod(limite, quantidade)
-    pontos = []
-    inicio = 0
-    for ordem in range(1, quantidade + 1):
-        duracao = base + (1 if ordem <= resto else 0)
-        fim = inicio + duracao
-        pontos.append({"ponto": ordem, "inicio": inicio, "fim": fim, "minutos": duracao})
-        inicio = fim
-    return {"minutos_disponiveis": limite, "pontos": pontos}
+    manual = any("minutos" in ponto for ponto in pontos)
+    if manual:
+        duracoes = [ponto.get("minutos") for ponto in pontos]
+        if any(type(valor) is not int or valor < 1 for valor in duracoes):
+            raise ValueError("Informe minutos inteiros positivos em todos os pontos ou em nenhum.")
+        if sum(duracoes) > disponivel:
+            raise ValueError("O esboço excede o tempo disponível.")
+    else:
+        base, resto = divmod(disponivel, quantidade)
+        duracoes = [base + (ordem < resto) for ordem in range(quantidade)]
+
+    agenda = []
+    inicio = introducao
+    for ordem, duracao in enumerate(duracoes, 1):
+        intervalo = faixa(inicio, duracao)
+        agenda.append({"ponto": ordem, **intervalo})
+        inicio = intervalo["fim"]
+
+    plano = {"minutos_disponiveis": limite, "pontos": agenda}
+    if reservas or manual:
+        plano["introducao"] = faixa(0, introducao)
+        plano["conclusao"] = faixa(inicio, conclusao)
+        plano["minutos_livres"] = limite - inicio - conclusao
+    return plano
+
+
+def intervalo_markdown(intervalo, rotulo="Tempo previsto"):
+    return (f"**{rotulo}:** {intervalo['inicio']}–{intervalo['fim']} min "
+            f"({intervalo['minutos']} min)")
 
 
 def run(data):
@@ -36,24 +67,29 @@ def run(data):
     pontos = data["pontos"]
     if not pontos:
         raise ValueError("Inclua pelo menos um ponto no esboço.")
+    reservas = {campo: data[campo] for campo in ("minutos_introducao", "minutos_conclusao")
+                if campo in data}
+    if reservas and "minutos_disponiveis" not in data:
+        raise ValueError("Informe minutos_disponiveis para reservar a introdução ou a conclusão.")
     tempo = (
-        planejar_tempo(data["minutos_disponiveis"], len(pontos))
+        planejar_tempo(data["minutos_disponiveis"], pontos, reservas=reservas)
         if "minutos_disponiveis" in data else None
     )
     secoes = [f"# {titulo_markdown(data['titulo'])}",
               f"**Texto-base** — {texto(data['texto_base'])}",
               f"**Ideia central** — {texto(data['ideia_central'])}"]
+    if tempo and tempo.get("introducao", {}).get("minutos"):
+        secoes.append(intervalo_markdown(tempo["introducao"], "Tempo da introdução"))
     for ordem, ponto in enumerate(pontos, 1):
         secoes.append(f"## {ordem}. {titulo_markdown(ponto['titulo'])}")
         if tempo is not None:
-            intervalo = tempo["pontos"][ordem - 1]
-            secoes.append(
-                f"**Tempo previsto:** {intervalo['inicio']}–{intervalo['fim']} min "
-                f"({intervalo['minutos']} min)"
-            )
+            secoes.append(intervalo_markdown(tempo["pontos"][ordem - 1]))
         secoes.append(f"{texto(ponto['referencia'])} — {texto(ponto['explicacao'])}")
         secoes.append(f"**Aplicação** — {texto(ponto['aplicacao'])}")
-    secoes.extend(["## Conclusão", texto(data["conclusao"])])
+    secoes.append("## Conclusão")
+    if tempo and tempo.get("conclusao", {}).get("minutos"):
+        secoes.append(intervalo_markdown(tempo["conclusao"]))
+    secoes.append(texto(data["conclusao"]))
     resultado = {"esboco_markdown": "\n\n".join(secoes), "quantidade_de_pontos": len(pontos)}
     if tempo is not None:
         resultado["tempo"] = tempo

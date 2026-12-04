@@ -103,5 +103,50 @@ class TempoCliTest(unittest.TestCase):
                 self.assertEqual(json.loads(resultado.stdout)["tempo"]["pontos"][-1]["fim"], valor)
 
 
+    def test_reserva_abertura_e_conclusao_sem_perder_distribuicao_automatica(self):
+        dados = {**BASE, "minutos_disponiveis": 16, "minutos_introducao": 2,
+                 "minutos_conclusao": 4}
+        resultado = cli(dados)
+        self.assertEqual(resultado.returncode, 0, resultado.stderr)
+        plano = json.loads(resultado.stdout)
+        self.assertEqual(plano["tempo"]["introducao"], {"inicio": 0, "fim": 2, "minutos": 2})
+        self.assertEqual(plano["tempo"]["conclusao"], {"inicio": 12, "fim": 16, "minutos": 4})
+        self.assertEqual([p["minutos"] for p in plano["tempo"]["pontos"]], [4, 3, 3])
+        self.assertIn("**Tempo da introdução:** 0–2 min (2 min)", plano["esboco_markdown"])
+        self.assertIn("## Conclusão\n\n**Tempo previsto:** 12–16 min (4 min)",
+                      plano["esboco_markdown"])
+
+    def test_minutos_explicitos_por_ponto_preservam_a_folga(self):
+        dados = copy.deepcopy(BASE)
+        dados.update(minutos_disponiveis=16, minutos_introducao=1, minutos_conclusao=2)
+        for ponto, duracao in zip(dados["pontos"], (2, 4, 3)):
+            ponto["minutos"] = duracao
+        resultado = cli(dados)
+        self.assertEqual(resultado.returncode, 0, resultado.stderr)
+        tempo = json.loads(resultado.stdout)["tempo"]
+        self.assertEqual([p["fim"] for p in tempo["pontos"]], [3, 7, 10])
+        self.assertEqual(tempo["conclusao"], {"inicio": 10, "fim": 12, "minutos": 2})
+        self.assertEqual(tempo["minutos_livres"], 4)
+
+    def test_rejeita_reservas_e_minutos_manuais_invalidos(self):
+        for extras, duracoes in (
+            ({"minutos_introducao": 2}, ()),
+            ({"minutos_disponiveis": 10, "minutos_conclusao": True}, ()),
+            ({"minutos_disponiveis": 10, "minutos_introducao": 8}, ()),
+            ({"minutos_disponiveis": 10}, (2,)),
+            ({"minutos_disponiveis": 10}, (2, 3, 0)),
+            ({"minutos_disponiveis": 10, "minutos_conclusao": 2}, (2, 3, 4)),
+        ):
+            with self.subTest(extras=extras, duracoes=duracoes):
+                dados = copy.deepcopy(BASE)
+                dados.update(extras)
+                for ponto, duracao in zip(dados["pontos"], duracoes):
+                    ponto["minutos"] = duracao
+                resultado = cli(dados, "--markdown")
+                self.assertEqual(resultado.returncode, 2)
+                self.assertEqual(resultado.stdout, b"")
+                self.assertTrue(resultado.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
