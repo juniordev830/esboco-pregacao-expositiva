@@ -21,14 +21,23 @@ Preencha um título, texto-base, ideia central e conclusão. Cada ponto do esbo�
 
 Adicione `"minutos_disponiveis": 10` ao objeto JSON para dividir esse tempo
 entre os pontos do esboço. O campo aceita um inteiro de 1 a 1440 e precisa
-reservar pelo menos um minuto para cada ponto. Não inclua o tempo da introdução
-ou da conclusão: a divisão começa no primeiro ponto.
+reservar pelo menos um minuto para cada ponto. Por padrão, a divisão
+começa no primeiro ponto.
 
 A distribuição é igual, e minutos restantes vão para os primeiros pontos.
 Por exemplo: três pontos em 10 minutos ficam nos intervalos 0–4, 4–7 e 7–10.
 O JSON inclui o campo `tempo` com os intervalos e suas durações, e o Markdown
 exibe o tempo previsto abaixo de cada ponto. Sem o campo opcional, os dois
 formatos continuam com a mesma saída.
+
+Para reservar o início e o fim da pregação, adicione `minutos_introducao`
+e/ou `minutos_conclusao` ao lado de `minutos_disponiveis`. Use inteiros a
+partir de zero; as reservas saem do total e o restante é dividido entre os pontos.
+Para definir as durações manualmente, informe um campo `minutos` inteiro
+positivo em **todos** os pontos. A soma não pode ultrapassar o tempo após
+as reservas. Nesses modos, o JSON informa os intervalos da introdução e da
+conclusão em `tempo`, além da folga em `minutos_livres`.
+O Markdown mostra os horários previstos das reservas não nulas.
 
 ## Fontes e exemplos
 
