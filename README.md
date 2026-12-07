@@ -17,6 +17,8 @@ python -m unittest -v
 
 Preencha um título, texto-base, ideia central e conclusão. Cada ponto do esboço requer referência, explicação e aplicação. Copie o campo `esboco_markdown` para o seu editor.
 
+Textos precisam ser representáveis em UTF-8. Caracteres incompletos em um JSON importado são recusados antes de gerar a saída.
+
 ## Divisão opcional do tempo por ponto
 
 Adicione `"minutos_disponiveis": 10` ao objeto JSON para dividir esse tempo
