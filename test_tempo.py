@@ -148,5 +148,48 @@ class TempoCliTest(unittest.TestCase):
                 self.assertTrue(resultado.stderr)
 
 
+    def test_cronograma_manual_exibe_intervalos_reservas_e_folga(self):
+        dados = copy.deepcopy(BASE)
+        dados.update(minutos_disponiveis=16, minutos_introducao=1, minutos_conclusao=2)
+        dados["pontos"][0]["titulo"] = "Ler\no texto\u0007"
+        for ponto, duracao in zip(dados["pontos"], (2, 4, 3)):
+            ponto["minutos"] = duracao
+
+        resultado = cli(dados, "--cronograma")
+        self.assertEqual(resultado.returncode, 0, resultado.stderr)
+        self.assertEqual(resultado.stderr, b"")
+        self.assertEqual(resultado.stdout.decode().splitlines(), [
+            "Cronograma: Que todos participem",
+            "0–1 min | Introdução (1 min)",
+            "1–3 min | 1. Ler o texto\\x07 (2 min)",
+            "3–7 min | 2. Conversar (4 min)",
+            "7–10 min | 3. Aplicar (3 min)",
+            "10–12 min | Conclusão (2 min)",
+            "Tempo previsto: 12 de 16 min | Folga: 4 min",
+        ])
+
+    def test_cronograma_automatico_nao_imprime_reservas_nulas(self):
+        resultado = cli({**BASE, "minutos_disponiveis": 10}, "--cronograma")
+        self.assertEqual(resultado.returncode, 0, resultado.stderr)
+        texto = resultado.stdout.decode()
+        self.assertIn("0–4 min | 1. Ler (4 min)", texto)
+        self.assertIn("Tempo previsto: 10 de 10 min | Folga: 0 min", texto)
+        self.assertNotIn("Introdução", texto)
+        self.assertNotIn("Conclusão", texto)
+
+    def test_cronograma_recusa_orcamento_ausente_invalido_ou_outro_formato(self):
+        for dados, formatos, mensagem in (
+            (BASE, (), "minutos_disponiveis"),
+            ({**BASE, "minutos_disponiveis": 1}, (), "cada ponto"),
+            ({**BASE, "minutos_disponiveis": 10}, ("--markdown",), "--markdown"),
+        ):
+            with self.subTest(formatos=formatos, dados=dados):
+                resultado = cli(dados, "--cronograma", *formatos)
+                self.assertEqual(resultado.returncode, 2)
+                self.assertEqual(resultado.stdout, b"")
+                self.assertIn(mensagem, resultado.stderr.decode())
+                self.assertNotIn(b"Traceback", resultado.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
