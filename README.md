@@ -41,6 +41,11 @@ as reservas. Nesses modos, o JSON informa os intervalos da introdução e da
 conclusão em `tempo`, além da folga em `minutos_livres`.
 O Markdown mostra os horários previstos das reservas não nulas.
 
+Para ensaiar com a divisão do tempo, sem imprimir o texto do sermão, use
+`python app.py entrada.json --cronograma` após incluir `minutos_disponiveis`.
+A saída mostra os intervalos, as reservas usadas e os minutos livres.
+Essa opção não combina com `--markdown`.
+
 ## Fontes e exemplos
 
 Os exemplos incluem referências bíblicas, perguntas e anotações de demonstração. Consulte o texto e o contexto em uma [tradução publicada pela Sociedade Bíblica do Brasil](https://www.sbb.org.br/traducoes-da-biblia). Para aprofundar, o catálogo da [Nova Bíblia de Estudo Almeida](https://www.sbb.org.br/nova-almeida/biblias-de-estudo/biblia-de-estudo-almeida) e o do [Comentário Bíblico Pentecostal do Novo Testamento, CPAD](https://www.cpad.com.br/comentario-biblico-pentecostal-novo-testamento-/p) ajudam a identificar edições. Registre as páginas verificadas na sua própria consulta.

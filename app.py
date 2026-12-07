@@ -100,6 +100,29 @@ def run(data):
     return resultado
 
 
+def escrever_cronograma(dados, plano, destino):
+    def rotulo(value):
+        return "".join(c if c.isprintable() else ascii(c)[1:-1]
+                       for c in titulo_markdown(value))
+
+    def escrever_intervalo(nome, intervalo):
+        print(f"{intervalo['inicio']}–{intervalo['fim']} min | "
+              f"{nome} ({intervalo['minutos']} min)", file=destino)
+
+    print(f"Cronograma: {rotulo(dados['titulo'])}", file=destino)
+    if plano.get("introducao", {}).get("minutos"):
+        escrever_intervalo("Introdução", plano["introducao"])
+    for intervalo, ponto in zip(plano["pontos"], dados["pontos"]):
+        nome = f"{intervalo['ponto']}. {rotulo(ponto['titulo'])}"
+        escrever_intervalo(nome, intervalo)
+    if plano.get("conclusao", {}).get("minutos"):
+        escrever_intervalo("Conclusão", plano["conclusao"])
+    limite = plano["minutos_disponiveis"]
+    folga = plano.get("minutos_livres", 0)
+    print(f"Tempo previsto: {limite - folga} de {limite} min | Folga: {folga} min",
+          file=destino)
+
+
 import argparse
 from contextlib import nullcontext
 import sys
@@ -126,7 +149,9 @@ MAX_JSON_BYTES = 1_000_000
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("entrada", help="Arquivo JSON com os dados ou - para a entrada padrão")
-    parser.add_argument("--markdown", action="store_true", help="Exportar o esboço de pregação em MARKDOWN")
+    formatos = parser.add_mutually_exclusive_group()
+    formatos.add_argument("--markdown", action="store_true", help="Exportar o esboço de pregação em MARKDOWN")
+    formatos.add_argument("--cronograma", action="store_true", help="Imprimir só a divisão do tempo para ensaio")
     args = parser.parse_args()
 
     try:
@@ -143,6 +168,8 @@ def main():
         if not isinstance(data, dict):
             raise ValueError("A entrada deve ser um objeto JSON.")
         result = run(data)
+        if args.cronograma and "tempo" not in result:
+            raise ValueError("Para usar --cronograma, informe minutos_disponiveis no JSON.")
     except RecursionError:
         parser.exit(2, "O JSON tem níveis de aninhamento demais.\n")
     except (KeyError, TypeError, ValueError, UnicodeError, OSError) as exc:
@@ -151,6 +178,8 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     if args.markdown:
         print(result['esboco_markdown'])
+    elif args.cronograma:
+        escrever_cronograma(data, result["tempo"], sys.stdout)
     else:
         print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
 
