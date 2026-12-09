@@ -100,14 +100,31 @@ def run(data):
     return resultado
 
 
-def escrever_cronograma(dados, plano, destino):
+def minutos_de_relogio(value):
+    if not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", value):
+        raise ValueError("Informe --inicio em HH:MM, de 00:00 a 23:59.")
+    horas, minutos = map(int, value.split(":"))
+    return horas * 60 + minutos
+
+
+def horario(total):
+    dias, minuto_do_dia = divmod(total, 1440)
+    horas, minutos = divmod(minuto_do_dia, 60)
+    sufixo = f"+{dias}d" if dias else ""
+    return f"{horas:02d}:{minutos:02d}{sufixo}"
+
+
+def escrever_cronograma(dados, plano, destino, *, inicio=None):
     def rotulo(value):
         return "".join(c if c.isprintable() else ascii(c)[1:-1]
                        for c in titulo_markdown(value))
 
     def escrever_intervalo(nome, intervalo):
-        print(f"{intervalo['inicio']}–{intervalo['fim']} min | "
-              f"{nome} ({intervalo['minutos']} min)", file=destino)
+        if inicio is None:
+            faixa_texto = f"{intervalo['inicio']}–{intervalo['fim']} min"
+        else:
+            faixa_texto = f"{horario(inicio + intervalo['inicio'])}–{horario(inicio + intervalo['fim'])}"
+        print(f"{faixa_texto} | {nome} ({intervalo['minutos']} min)", file=destino)
 
     print(f"Cronograma: {rotulo(dados['titulo'])}", file=destino)
     if plano.get("introducao", {}).get("minutos"):
@@ -128,6 +145,7 @@ from contextlib import nullcontext
 import sys
 import json
 from pathlib import Path
+import re
 
 
 def objeto_sem_campos_repetidos(pares):
@@ -152,9 +170,13 @@ def main():
     formatos = parser.add_mutually_exclusive_group()
     formatos.add_argument("--markdown", action="store_true", help="Exportar o esboço de pregação em MARKDOWN")
     formatos.add_argument("--cronograma", action="store_true", help="Imprimir só a divisão do tempo para ensaio")
+    parser.add_argument("--inicio", metavar="HH:MM", help="Usar horário de relógio no cronograma")
     args = parser.parse_args()
+    if args.inicio is not None and not args.cronograma:
+        parser.error("--inicio só pode ser usado com --cronograma.")
 
     try:
+        inicio = minutos_de_relogio(args.inicio) if args.inicio is not None else None
         entrada = nullcontext(sys.stdin.buffer) if args.entrada == "-" else Path(args.entrada).open("rb")
         with entrada as source:
             raw = source.read(MAX_JSON_BYTES + 1)
@@ -179,7 +201,7 @@ def main():
     if args.markdown:
         print(result['esboco_markdown'])
     elif args.cronograma:
-        escrever_cronograma(data, result["tempo"], sys.stdout)
+        escrever_cronograma(data, result["tempo"], sys.stdout, inicio=inicio)
     else:
         print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
 
