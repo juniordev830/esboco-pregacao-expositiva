@@ -44,7 +44,10 @@ O Markdown mostra os horários previstos das reservas não nulas.
 Para ensaiar com a divisão do tempo, sem imprimir o texto do sermão, use
 `python app.py entrada.json --cronograma` após incluir `minutos_disponiveis`.
 A saída mostra os intervalos, as reservas usadas e os minutos livres.
-Essa opção não combina com `--markdown`.
+Essa opção não combina com `--markdown`. Para usar horários de relógio em vez
+de minutos relativos, acrescente `--inicio 19:30` ao cronograma. O início usa
+o formato de 24 horas `HH:MM`, sem data nem fuso; horários após a meia-noite
+recebem `+1d`. As durações e a folga não mudam.
 
 ## Fontes e exemplos
 
