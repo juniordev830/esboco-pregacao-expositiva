@@ -82,8 +82,13 @@ def run(data):
     secoes = [f"# {titulo_markdown(data['titulo'])}",
               f"**Texto-base** — {texto(data['texto_base'])}",
               f"**Ideia central** — {texto(data['ideia_central'])}"]
+    introducao = texto(data["introducao"]) if "introducao" in data else None
+    if introducao is not None:
+        secoes.append("## Introdução")
     if tempo and tempo.get("introducao", {}).get("minutos"):
         secoes.append(intervalo_markdown(tempo["introducao"], "Tempo da introdução"))
+    if introducao is not None:
+        secoes.append(introducao)
     for ordem, ponto in enumerate(pontos, 1):
         secoes.append(f"## {ordem}. {titulo_markdown(ponto['titulo'])}")
         if tempo is not None:
