@@ -95,6 +95,12 @@ def run(data):
             secoes.append(intervalo_markdown(tempo["pontos"][ordem - 1]))
         secoes.append(f"{texto(ponto['referencia'])} — {texto(ponto['explicacao'])}")
         secoes.append(f"**Aplicação** — {texto(ponto['aplicacao'])}")
+        if "transicao" in ponto:
+            try:
+                transicao = texto(ponto["transicao"])
+            except ValueError as exc:
+                raise ValueError(f"pontos[{ordem}].transicao: {exc}") from None
+            secoes.append(f"**Transição** — {transicao}")
     secoes.append("## Conclusão")
     if tempo and tempo.get("conclusao", {}).get("minutos"):
         secoes.append(intervalo_markdown(tempo["conclusao"]))

@@ -22,6 +22,10 @@ antes dos pontos no JSON. O esboço inclui uma seção **Introdução** depois d
 ideia central. Se houver `minutos_introducao`, a duração aparece nessa seção;
 `--cronograma` continua mostrando apenas os horários, sem o texto de abertura.
 
+Em cada ponto, inclua opcionalmente `"transicao": "Agora, observe a segunda passagem."`.
+Ela aparece depois da aplicação e ajuda a ligar o ponto seguinte ou a conclusão.
+Não cria um bloco extra nem muda o cronograma.
+
 Textos precisam ser representáveis em UTF-8. Caracteres incompletos em um JSON importado são recusados antes de gerar a saída.
 
 ## Divisão opcional do tempo por ponto
