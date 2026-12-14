@@ -23,6 +23,25 @@ class HorarioCronogramaCliTest(unittest.TestCase):
             capture_output=True, timeout=5,
         )
 
+    def test_cronograma_sem_titulos_preserva_horarios_para_compartilhar(self):
+        flags = ("--cronograma", "--inicio", "23:58")
+        padrao = self.cli(*flags)
+        privado = self.cli(*flags, "--sem-titulos")
+        self.assertEqual(privado.returncode, 0, privado.stderr)
+        esperado = padrao.stdout.decode().replace(
+            "Cronograma: Roteiro fictício", "Cronograma"
+        ).replace("1. Ponto A", "Ponto 1").replace("2. Ponto B", "Ponto 2")
+        self.assertEqual(privado.stdout.decode(), esperado)
+
+    def test_sem_titulos_exige_cronograma(self):
+        for flags in ((), ("--markdown",)):
+            with self.subTest(flags=flags):
+                resultado = self.cli(*flags, "--sem-titulos")
+                self.assertEqual(resultado.returncode, 2)
+                self.assertEqual(resultado.stdout, b"")
+                self.assertIn(b"--sem-titulos", resultado.stderr)
+                self.assertIn(b"--cronograma", resultado.stderr)
+
     def test_aplica_horarios_sem_mudar_duracoes_ou_revelar_texto(self):
         resultado = self.cli("--cronograma", "--inicio", "23:58")
         self.assertEqual(resultado.returncode, 0, resultado.stderr)
