@@ -125,7 +125,7 @@ def horario(total):
     return f"{horas:02d}:{minutos:02d}{sufixo}"
 
 
-def escrever_cronograma(dados, plano, destino, *, inicio=None):
+def escrever_cronograma(dados, plano, destino, *, inicio=None, sem_titulos=False):
     def rotulo(value):
         return "".join(c if c.isprintable() else ascii(c)[1:-1]
                        for c in titulo_markdown(value))
@@ -137,11 +137,13 @@ def escrever_cronograma(dados, plano, destino, *, inicio=None):
             faixa_texto = f"{horario(inicio + intervalo['inicio'])}–{horario(inicio + intervalo['fim'])}"
         print(f"{faixa_texto} | {nome} ({intervalo['minutos']} min)", file=destino)
 
-    print(f"Cronograma: {rotulo(dados['titulo'])}", file=destino)
+    cabecalho = "Cronograma" if sem_titulos else f"Cronograma: {rotulo(dados['titulo'])}"
+    print(cabecalho, file=destino)
     if plano.get("introducao", {}).get("minutos"):
         escrever_intervalo("Introdução", plano["introducao"])
     for intervalo, ponto in zip(plano["pontos"], dados["pontos"]):
-        nome = f"{intervalo['ponto']}. {rotulo(ponto['titulo'])}"
+        numero = intervalo["ponto"]
+        nome = f"Ponto {numero}" if sem_titulos else f"{numero}. {rotulo(ponto['titulo'])}"
         escrever_intervalo(nome, intervalo)
     if plano.get("conclusao", {}).get("minutos"):
         escrever_intervalo("Conclusão", plano["conclusao"])
@@ -182,7 +184,10 @@ def main():
     formatos.add_argument("--markdown", action="store_true", help="Exportar o esboço de pregação em MARKDOWN")
     formatos.add_argument("--cronograma", action="store_true", help="Imprimir só a divisão do tempo para ensaio")
     parser.add_argument("--inicio", metavar="HH:MM", help="Usar horário de relógio no cronograma")
+    parser.add_argument("--sem-titulos", action="store_true", help="Omitir os títulos no cronograma")
     args = parser.parse_args()
+    if args.sem_titulos and not args.cronograma:
+        parser.error("--sem-titulos só pode ser usado com --cronograma.")
     if args.inicio is not None and not args.cronograma:
         parser.error("--inicio só pode ser usado com --cronograma.")
 
@@ -212,7 +217,8 @@ def main():
     if args.markdown:
         print(result['esboco_markdown'])
     elif args.cronograma:
-        escrever_cronograma(data, result["tempo"], sys.stdout, inicio=inicio)
+        escrever_cronograma(data, result["tempo"], sys.stdout, inicio=inicio,
+                            sem_titulos=args.sem_titulos)
     else:
         print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
 
