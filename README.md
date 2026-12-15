@@ -6,11 +6,11 @@ Gere um esboço em Markdown com ideia central, evidência bíblica e aplicação
 
 ## Rodar
 
-Python 3.10 ou mais recente. Cada execução lê um JSON local e imprime outro JSON no terminal.
+Na raiz do projeto, use Python 3.10 ou mais recente. Não é necessário instalar pacotes. Por padrão, a ferramenta lê um JSON local e imprime o resultado em JSON no terminal.
 
 ```bash
 python app.py exemplo.json
-python -m unittest -v
+python -m unittest discover -v
 ```
 
 ## Uso
@@ -61,6 +61,17 @@ Essa opção não combina com `--markdown`. Para usar horários de relógio em v
 de minutos relativos, acrescente `--inicio 19:30` ao cronograma. O início usa
 o formato de 24 horas `HH:MM`, sem data nem fuso; horários após a meia-noite
 recebem `+1d`. As durações e a folga não mudam.
+
+Experimente com o [exemplo de 18 minutos](exemplo-cronograma.json), que já
+inclui as reservas. Ao iniciar às 19:30, a saída mostrará introdução de
+3 minutos, pontos de 7 e 6 minutos e conclusão às 19:48, sem folga:
+
+```bash
+python app.py exemplo-cronograma.json --cronograma --sem-titulos --inicio 19:30
+```
+
+O `exemplo.json` padrão não contém a duração total e, por isso, serve para
+gerar o esboço, mas não para executar `--cronograma` sem editar a entrada.
 
 ## Fontes e exemplos
 
