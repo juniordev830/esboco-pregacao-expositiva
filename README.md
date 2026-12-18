@@ -4,6 +4,35 @@
 
 Gere um esboço em Markdown com ideia central, evidência bíblica e aplicação para cada ponto.
 
+## Mapa da arquitetura
+
+<!-- mapa-arquitetura: referencia-2026-12-17 -->
+
+[`app.py`](app.py) lê JSON local ou stdin. [`exemplo-cronograma.json`](exemplo-cronograma.json) inclui a duração necessária para gerar o roteiro de ensaio; JSON é a saída padrão.
+
+```mermaid
+flowchart TD
+  subgraph MAPA["Fluxo do projeto"]
+    A("Arquivo JSON ou stdin<br/>exemplo.json")
+    B("Carregamento e validação<br/>main em app.py")
+    C("Geração do esboço<br/>run em app.py")
+    D("Distribuição opcional do tempo<br/>planejar_tempo em app.py")
+    E("Relatório ou esboço<br/>JSON ou Markdown")
+    F("Roteiro para ensaio<br/>escrever_cronograma em app.py")
+    A -->|"alimenta"| B
+    B -->|"envia objeto validado"| C
+    C -->|"calcula quando há duração"| D
+    C -->|"entrega esboço para"| E
+    D -->|"acrescenta intervalos ao"| E
+    D -->|"fornece intervalos para"| F
+  end
+  classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440
+  classDef output fill:#e6f4ea,stroke:#82a993,color:#20362b
+  class A,B,C,D,E card
+  class F output
+  style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
+```
+
 ## Rodar
 
 Na raiz do projeto, use Python 3.10 ou mais recente. Não é necessário instalar pacotes. Por padrão, a ferramenta lê um JSON local e imprime o resultado em JSON no terminal.
