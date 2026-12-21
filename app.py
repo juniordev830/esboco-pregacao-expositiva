@@ -183,6 +183,8 @@ def main():
     formatos = parser.add_mutually_exclusive_group()
     formatos.add_argument("--markdown", action="store_true", help="Exportar o esboço de pregação em MARKDOWN")
     formatos.add_argument("--cronograma", action="store_true", help="Imprimir só a divisão do tempo para ensaio")
+    formatos.add_argument("--validar", action="store_true",
+                          help="Verificar a entrada e os tempos, sem imprimir o esboço")
     parser.add_argument("--inicio", metavar="HH:MM", help="Usar horário de relógio no cronograma")
     parser.add_argument("--sem-titulos", action="store_true", help="Omitir os títulos no cronograma")
     args = parser.parse_args()
@@ -213,6 +215,8 @@ def main():
     except (KeyError, TypeError, ValueError, UnicodeError, OSError) as exc:
         parser.exit(2, f"Erro nos dados ou na execução: {exc}\n")
 
+    if args.validar:
+        return
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     if args.markdown:
         print(result['esboco_markdown'])

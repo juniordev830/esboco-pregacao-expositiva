@@ -46,6 +46,13 @@ python -m unittest discover -v
 
 Preencha um título, texto-base, ideia central e conclusão. Cada ponto do esboço requer referência, explicação e aplicação. Copie o campo `esboco_markdown` para o seu editor.
 
+Use `python app.py exemplo.json --validar` para conferir o arquivo sem
+imprimir ou salvar o esboço. A mesma validação da geração, incluindo os
+tempos quando informados, é aplicada. A saída fica vazia: código 0 indica
+sucesso e código 2 indica erro, com diagnóstico no terminal. Para ler da
+entrada padrão, use `python app.py - --validar`. Essa opção não combina
+com `--markdown` ou `--cronograma`.
+
 Opcionalmente, adicione `"introducao": "Abra com uma pergunta sobre o texto-base."`
 antes dos pontos no JSON. O esboço inclui uma seção **Introdução** depois da
 ideia central. Se houver `minutos_introducao`, a duração aparece nessa seção;
