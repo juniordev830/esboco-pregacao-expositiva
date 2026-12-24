@@ -154,18 +154,19 @@ def escrever_cronograma(dados, plano, destino, *, inicio=None, sem_titulos=False
 
 
 import argparse
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
+import os
+import stat
 import sys
 import json
-from pathlib import Path
 import re
 
 
 def objeto_sem_campos_repetidos(pares):
     objeto = {}
-    for chave, valor in pares:
+    for posicao, (chave, valor) in enumerate(pares, 1):
         if chave in objeto:
-            raise ValueError(f"Campo JSON repetido: {chave!r}.")
+            raise ValueError(f"Campo JSON repetido na posição {posicao} do objeto.")
         objeto[chave] = valor
     return objeto
 
@@ -175,6 +176,19 @@ def rejeitar_constante_json(constante):
 
 
 MAX_JSON_BYTES = 1_000_000
+
+
+@contextmanager
+def abrir_arquivo_regular(caminho):
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
+    fd = os.open(caminho, flags)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise ValueError("Informe um arquivo JSON regular ou use - para entrada padrão.")
+        with os.fdopen(fd, "rb", closefd=False) as arquivo:
+            yield arquivo
+    finally:
+        os.close(fd)
 
 
 def main():
@@ -195,7 +209,7 @@ def main():
 
     try:
         inicio = minutos_de_relogio(args.inicio) if args.inicio is not None else None
-        entrada = nullcontext(sys.stdin.buffer) if args.entrada == "-" else Path(args.entrada).open("rb")
+        entrada = nullcontext(sys.stdin.buffer) if args.entrada == "-" else abrir_arquivo_regular(args.entrada)
         with entrada as source:
             raw = source.read(MAX_JSON_BYTES + 1)
         if len(raw) > MAX_JSON_BYTES:
@@ -212,7 +226,9 @@ def main():
             raise ValueError("Para usar --cronograma, informe minutos_disponiveis no JSON.")
     except RecursionError:
         parser.exit(2, "O JSON tem níveis de aninhamento demais.\n")
-    except (KeyError, TypeError, ValueError, UnicodeError, OSError) as exc:
+    except OSError:
+        parser.exit(2, "Erro nos dados ou na execução: não foi possível ler o arquivo.\n")
+    except (KeyError, TypeError, ValueError, UnicodeError) as exc:
         parser.exit(2, f"Erro nos dados ou na execução: {exc}\n")
 
     if args.validar:
