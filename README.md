@@ -2,7 +2,7 @@
 
 **Navegação** · [Rodar](#rodar) · [Uso](#uso) · [Fontes e exemplos](#fontes-e-exemplos) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
 
-Gere um esboço em Markdown com ideia central, evidência bíblica e aplicação para cada ponto.
+Organize um esboço em Markdown com ideia central, evidência bíblica e aplicação para cada ponto, a partir do conteúdo escrito pelo usuário. A ferramenta não interpreta o texto bíblico automaticamente nem consulta fontes externas.
 
 ## Mapa da arquitetura
 
@@ -13,24 +13,33 @@ Gere um esboço em Markdown com ideia central, evidência bíblica e aplicação
 ```mermaid
 flowchart TD
   subgraph MAPA["Fluxo do projeto"]
-    A("Arquivo JSON ou stdin<br/>exemplo.json")
-    B("Carregamento e validação<br/>main em app.py")
-    C("Geração do esboço<br/>run em app.py")
-    D("Distribuição opcional do tempo<br/>planejar_tempo em app.py")
-    E("Relatório ou esboço<br/>JSON ou Markdown")
-    F("Roteiro para ensaio<br/>escrever_cronograma em app.py")
-    A -->|"alimenta"| B
-    B -->|"envia objeto validado"| C
-    C -->|"calcula quando há duração"| D
-    C -->|"entrega esboço para"| E
-    D -->|"acrescenta intervalos ao"| E
-    D -->|"fornece intervalos para"| F
+    subgraph entry["Entrada"]
+      A("Arquivo JSON ou stdin<br/>exemplo.json")
+      B("Carregamento e validação<br/>main em app.py")
+    end
+    subgraph rules["Regras"]
+      C("Geração do esboço<br/>run em app.py")
+      D("Distribuição opcional do tempo<br/>planejar_tempo em app.py")
+    end
+    subgraph reports["Saídas locais"]
+      E("Relatório ou esboço<br/>JSON ou Markdown")
+      F("Roteiro para ensaio<br/>escrever_cronograma em app.py")
+    end
+    A --> B --> C
+    C --> D
+    C --> E
+    D --> E
+    D --> F
   end
   classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440
   classDef output fill:#e6f4ea,stroke:#82a993,color:#20362b
   class A,B,C,D,E card
   class F output
-  style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
+  style entry fill:#eef3ff,stroke:#8b80ad,color:#222440,rx:12px,ry:12px
+  style rules fill:#e9f4ef,stroke:#82a993,color:#20362b,rx:12px,ry:12px
+  style reports fill:#fff6eb,stroke:#95664c,color:#17243b,rx:12px,ry:12px
+  style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642,rx:14px,ry:14px
+  linkStyle default stroke:#51466e,stroke-width:2px
 ```
 
 ## Rodar
@@ -51,7 +60,7 @@ imprimir ou salvar o esboço. A mesma validação da geração, incluindo os
 tempos quando informados, é aplicada. A saída fica vazia: código 0 indica
 sucesso e código 2 indica erro, com diagnóstico no terminal. Para ler da
 entrada padrão, use `python app.py - --validar`. Essa opção não combina
-com `--markdown` ou `--cronograma`.
+com `--markdown` ou `--cronograma`. A leitura aceita apenas arquivos regulares ou stdin; diagnósticos de abertura não incluem o caminho. Não há gravação do JSON nem envio de texto a serviços externos. Erros de chaves JSON repetidas indicam a posição no objeto, sem reproduzir o nome do campo.
 
 Opcionalmente, adicione `"introducao": "Abra com uma pergunta sobre o texto-base."`
 antes dos pontos no JSON. O esboço inclui uma seção **Introdução** depois da
@@ -115,7 +124,7 @@ Os exemplos incluem referências bíblicas, perguntas e anotações de demonstra
 
 ## Exportação para notas
 
-Use `python app.py exemplo.json --markdown > relatorio.md` para exportar o esboço de pregação. O arquivo pode ser aberto diretamente no Obsidian ou em outro editor Markdown. O JSON continua sendo a saída padrão.
+Use `python app.py exemplo.json --markdown > relatorio.md` para exportar o esboço de pregação. O arquivo pode ser aberto diretamente no Obsidian ou em outro editor Markdown. O JSON continua sendo a saída padrão. O redirecionamento `>` é responsabilidade do terminal e pode substituir um arquivo existente.
 
 Também é possível encadear a ferramenta com outro comando usando `-` como entrada. Exemplo em um terminal Bash:
 
