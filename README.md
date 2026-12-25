@@ -2,7 +2,7 @@
 
 **Navegação** · [Rodar](#rodar) · [Uso](#uso) · [Fontes e exemplos](#fontes-e-exemplos) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
 
-Organize um esboço em Markdown com ideia central, evidência bíblica e aplicação para cada ponto, a partir do conteúdo escrito pelo usuário. A ferramenta não interpreta o texto bíblico automaticamente nem consulta fontes externas.
+Versão **0.1.0** — organize um esboço em Markdown com ideia central, evidência bíblica e aplicação para cada ponto, a partir do conteúdo escrito pelo usuário. A ferramenta não interpreta o texto bíblico automaticamente nem consulta fontes externas.
 
 ## Mapa da arquitetura
 
@@ -15,10 +15,10 @@ flowchart TD
   subgraph MAPA["Fluxo do projeto"]
     subgraph entry["Entrada"]
       A("Arquivo JSON ou stdin<br/>exemplo.json")
-      B("Carregamento e validação<br/>main em app.py")
+      B("Leitura limitada e validação<br/>main em app.py")
     end
     subgraph rules["Regras"]
-      C("Geração do esboço<br/>run em app.py")
+      C("Composição e texto seguro<br/>run e texto em app.py")
       D("Distribuição opcional do tempo<br/>planejar_tempo em app.py")
     end
     subgraph reports["Saídas locais"]
@@ -71,7 +71,7 @@ Em cada ponto, inclua opcionalmente `"transicao": "Agora, observe a segunda pass
 Ela aparece depois da aplicação e ajuda a ligar o ponto seguinte ou a conclusão.
 Não cria um bloco extra nem muda o cronograma.
 
-Textos precisam ser representáveis em UTF-8. Caracteres incompletos em um JSON importado são recusados antes de gerar a saída.
+Textos precisam ser representáveis em UTF-8. Caracteres incompletos em um JSON importado são recusados antes de gerar a saída. O texto preserva parágrafos, tabulações, Markdown e Unicode válido; CRLF é normalizado para LF, e os outros controles C0/C1 são representados literalmente em vez de emitidos para o terminal. A ferramenta não valida HTML nem sanitiza conteúdo Markdown para publicação web; use um editor local confiável.
 
 ## Divisão opcional do tempo por ponto
 
@@ -137,3 +137,35 @@ cat exemplo.json | python app.py -
 Que validação preserva a relação entre um ponto, seu fundamento bíblico e a aplicação? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
 
 Mantido por [João Junior](https://github.com/juniordev830).
+
+## Pacote fonte e validação
+
+Com Python 3.10+:
+
+```bash
+python tools/package_source.py
+python tools/verify_source.py
+```
+
+A verificação compara duas gerações do ZIP byte a byte e executa a suíte
+completa e os comandos JSON, Markdown, validação e cronograma na extração
+independente. O arquivo fonte inclui código, exemplos existentes, documentação
+e testes da lista explícita, sem dependências instaladas, executáveis ou
+sermões pessoais. Não substitui arquivos de pacote existentes. Para reverter,
+execute o commit anterior em outro diretório, preservando o JSON de entrada.
+Veja o [histórico](CHANGELOG.md).
+
+Medição local em Linux / Python 3.12.16, uma execução de aquecimento e três
+medições seguintes da CLI JSON com stdin e dados fictícios, incluindo o início
+do processo e leitura completa da saída:
+
+| Pontos | Bytes JSON | Mediana (ms) |
+|---:|---:|---:|
+| 10 | 1.565 | 23,524 |
+| 1.000 | 143.045 | 33,356 |
+| 5.000 | 719.045 | 72,787 |
+
+O limite de entrada continua em 1.000.000 de bytes. A medição não é garantia
+de desempenho. Não há licença autoral declarada: o pacote é para validação
+privada pelo mantenedor, sem autorização documentada para redistribuição
+comercial. Nenhum serviço externo ou conteúdo editorial é consultado pela CLI.

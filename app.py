@@ -8,7 +8,13 @@ def texto(value):
         value.encode("utf-8")
     except UnicodeEncodeError:
         raise ValueError("O texto contém um caractere Unicode incompleto.") from None
-    return value.strip()
+    # Preserve intentional Markdown paragraphs and tabs, but never emit
+    # terminal escape/control sequences from user-provided sermon text.
+    value = value.replace("\r\n", "\n")
+    return "".join(
+        ascii(char)[1:-1] if (ord(char) < 32 or 127 <= ord(char) <= 159)
+        and char not in "\n\t" else char for char in value.strip()
+    )
 
 
 def titulo_markdown(value):
