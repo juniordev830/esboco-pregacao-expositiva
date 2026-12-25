@@ -2,11 +2,11 @@
 
 ## Objetivo e fluxo
 
-Composição de esboço com evidência e aplicação por ponto. Em app.py, run valida a ficha e produz Markdown. titulo_markdown trata a forma dos títulos antes de renderizar a estrutura do esboço.
+Composição de esboço com evidência e aplicação por ponto. Em app.py, run valida a ficha e produz Markdown. texto representa controles C0/C1 literalmente na saída, e titulo_markdown trata a forma dos títulos antes de renderizar a estrutura do esboço.
 
 **Tecnologias identificadas** · Python.
 
-**Revisão de referência** · `1587a985fbf8`.
+**Revisão de referência** · versão 0.1.0.
 
 ## Mapa do código
 
@@ -26,8 +26,8 @@ Que validação preserva a relação entre um ponto, seu fundamento bíblico e a
 
 ## Testes versionados
 
-Arquivos para começar a leitura dos cenários de teste: [test_app.py](../test_app.py), [test_json_size_limit.py](../test_json_size_limit.py), [test_saida_markdown.py](../test_saida_markdown.py), [test_stdin.py](../test_stdin.py), [test_validation.py](../test_validation.py).
+Arquivos para começar a leitura dos cenários de teste: [test_app.py](../test_app.py), [test_json_size_limit.py](../test_json_size_limit.py), [test_saida_markdown.py](../test_saida_markdown.py), [test_stdin.py](../test_stdin.py), [test_validation.py](../test_validation.py), [test_controles.py](../test_controles.py).
 
-Os comandos e versões de runtime usados no CI ficam em [.github/workflows/testes.yml](../.github/workflows/testes.yml).
+Os comandos e versões de runtime usados no CI ficam em [.github/workflows/testes.yml](../.github/workflows/testes.yml), incluindo a validação do [pacote fonte](../tools/verify_source.py).
 
 [Voltar ao README](../README.md).
